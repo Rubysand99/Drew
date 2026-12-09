@@ -1,0 +1,25 @@
+{
+  "name": "drew-autobuy",
+  "version": "2.1.0",
+  "description": "Bot Discord bán tài khoản Minecraft: card, ticket, VietQR, giao hàng qua DM",
+  "main": "index.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "migrate": "node scripts/migrate-json-to-mongo.js",
+    "test": "node tests/run.js && node tests/milestones.test.js && node tests/guild-isolation.test.js && node tests/permissions-guild.test.js && node tests/profile.test.js && node tests/profile-behavior.test.js && node tests/legit-detect.test.js && node tests/card-emoji.test.js && node tests/emoji.test.js && node tests/version.test.js && node tests/update-notice.test.js && node tests/sold-move.test.js && node tests/done-rewards.test.js && node tests/bot-avatar.test.js",
+    "start:drew": "BOT_PROFILE=drew node index.js"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^0.1.100",
+    "axios": "^1.20.0",
+    "discord.js": "^14.15.3",
+    "dotenv": "^16.4.5",
+    "gifenc": "^1.0.3",
+    "mongodb": "^6.10.0",
+    "omggif": "^1.0.10",
+    "qrcode": "^1.5.4"
+  }
+}
