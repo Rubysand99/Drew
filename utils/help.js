@@ -46,7 +46,7 @@ function buildHelpEmbed(member) {
             ['bxh', '`/leaderboard`: bảng xếp hạng khách mua nhiều nhất.'],
             ['common', '`/sticky set|remove`: ghim tin nhắn tự động ở kênh.'],
             ['common', '`/emoji check|set|reset|list`: kiểm tra / đặt emoji bot dùng (riêng từng server).'],
-            ['autobuy', '`/dang_anh image price`: đăng acc Liên Quân chỉ với ảnh + giá (không Note).'],
+            ['dangAnh', '`/dang_anh image price`: đăng acc Liên Quân chỉ với ảnh + giá (không Note).'],
             ['autobuy', '`/skin username`: xem skin Minecraft.'],
             ['sold', '`/taokenh ten danhmuc`, `/xoakenh kenh|id`: tạo / xóa kênh .'],
             ['autobuy', 'Trong ticket: nút **Confirm** và nút **Gửi lại thông tin**.']

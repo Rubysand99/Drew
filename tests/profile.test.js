@@ -25,19 +25,21 @@ t('mọi file trong commands/ đều được khai báo trong COMMAND_FEATURE (k
     assert.deepStrictEqual(missing, []);
 });
 
-t('chế độ mặc định / không hợp lệ = drew (repo Drew, đủ mọi lệnh)', () => {
+t('chế độ mặc định / không hợp lệ = drew (repo Drew, đủ mọi lệnh trừ /dang_anh)', () => {
     for (const v of [undefined, '', 'abc']) {
         const { profile } = load(v);
         assert.strictEqual(profile.current().id, 'drew');
-        assert.deepStrictEqual(enabled(profile), [...cmdFiles].sort());
+        assert.deepStrictEqual(enabled(profile), cmdFiles.filter(n => n !== 'dang_anh').sort());
     }
 });
 
 t('drew và cartone đều có auto buy + bxh + sold + legit (cùng bộ lệnh)', () => {
-    const d = load('drew'), c = load('cartone');
-    const on = enabled(d.profile);
+    const d = load('drew'); const on = enabled(d.profile);
+    const c = load('cartone'); const onC = enabled(c.profile);
+    load('drew');
     for (const n of ['add_acc', 'stock', 'set_qr', 'restock', 'moc_role', 'leaderboard', 'done', 'set_kenhsold', 'taokenh', 'xoakenh', 'config', 'staff', 'owner']) assert.ok(on.includes(n), `thiếu /${n}`);
-    assert.deepStrictEqual(enabled(c.profile), on);
+    assert.deepStrictEqual(onC.filter(n => n !== 'dang_anh'), on, 'drew = cartone trừ /dang_anh');
+    assert.ok(!on.includes('dang_anh') && onC.includes('dang_anh'), 'bot Drew không có /dang_anh');
     for (const p of [d.profile, c.profile]) assert.ok(p.has('autobuy') && p.has('bxh') && p.has('sold') && p.has('legit'));
 });
 

@@ -8,13 +8,14 @@
 
 const FEATURES = {
     // autobuy: BUY, ticket, Confirm, kho acc, QR, role mốc, nhắc vouch, /skin...
+    // dangAnh: lệnh /dang_anh (bot Drew không có)
     // sold   : gõ "sold", /set_kenhsold, .taokenh / .xoakenh (quản lý kênh bán hàng)
     // bxh    : .bxh, /leaderboard, .done, /done (ghi doanh thu + bảng xếp hạng)
     // legit  : auto react kênh "+1 legit"
-    full:    { autobuy: true,  sold: true, bxh: true,  legit: true, legitDefault: true,  name: 'Drew AutoBuy', brand: 'Drew Store' },
+    full:    { autobuy: true,  sold: true, bxh: true,  legit: true, dangAnh: true, legitDefault: true,  name: 'Drew AutoBuy', brand: 'Drew Store' },
     // ticketPingRole: role được xem + bị ping mỗi khi tạo ticket (card và panel)
-    drew:    { autobuy: true,  sold: true, bxh: true,  legit: true, legitDefault: false, name: 'Drew AutoBuy', brand: 'Drew Store', ticketPingRole: '1492165813053034546' },
-    cartone: { autobuy: true,  sold: true, bxh: true,  legit: true, legitDefault: true,  name: 'Zin Yeah Store', brand: 'Zin Yeah Store' }
+    drew:    { autobuy: true,  sold: true, bxh: true,  legit: true, dangAnh: false, legitDefault: false, name: 'Drew AutoBuy', brand: 'Drew Store', ticketPingRole: '1492165813053034546' },
+    cartone: { autobuy: true,  sold: true, bxh: true,  legit: true, dangAnh: true, legitDefault: true,  name: 'Zin Yeah Store', brand: 'Zin Yeah Store' }
 };
 
 // Lệnh slash theo tính năng. 'common' = bot nào cũng có.
@@ -22,7 +23,7 @@ const COMMAND_FEATURE = {
     config: 'common', emoji: 'common', bot_avatar: 'common', staff: 'common', owner: 'common', sticky: 'common',
     set_kenhsold: 'sold', taokenh: 'sold', xoakenh: 'sold',
     leaderboard: 'bxh', done: 'bxh',
-    add_acc: 'autobuy', stock: 'autobuy', test_stock: 'autobuy', set_qr: 'autobuy', restock: 'autobuy', skin: 'autobuy', dang_anh: 'autobuy', moc_role: 'autobuy', payos: 'autobuy'
+    add_acc: 'autobuy', stock: 'autobuy', test_stock: 'autobuy', set_qr: 'autobuy', restock: 'autobuy', skin: 'autobuy', dang_anh: 'dangAnh', moc_role: 'autobuy', payos: 'autobuy'
 };
 
 const FALLBACK = 'drew';   // repo Drew: thiếu / sai BOT_PROFILE thì chạy chế độ drew
