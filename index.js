@@ -338,18 +338,32 @@ function autoConfirmInteraction(channel, ticket) {
     };
 }
 
+// Đếm số lần liên tiếp hỏi payOS lỗi theo từng ticket: lỗi kéo dài thì báo 1 lần trong ticket để staff biết mà Confirm tay
+const PAYOS_FAIL_ALERT_AFTER = Math.max(3, parseInt(process.env.PAYOS_FAIL_ALERT_AFTER, 10) || 12);
+const payosFailures = new Map();   // ticketId -> { n, alerted }
+
 async function checkPayosTicket(t) {
     const creds = await payosCredsFor(t.payos.sellerId);
     if (!creds) return;   // chưa còn khóa: staff bấm Confirm tay
     let info;
     try {
         info = await payos.getPaymentInfo(creds, t.payos.orderCode);
+        payosFailures.delete(t._id);
     } catch (err) {
-        log.warn('PAYOS', 'Hỏi trạng thái payOS lỗi (sẽ thử lại)', { ticket: t._id, loi: err.message });
+        const f = payosFailures.get(t._id) || { n: 0, alerted: false };
+        f.n += 1;
+        payosFailures.set(t._id, f);
+        log.warn('PAYOS', 'Hỏi trạng thái payOS lỗi (sẽ thử lại)', { ticket: t._id, lanLienTiep: f.n, loi: err.message });
+        if (f.n >= PAYOS_FAIL_ALERT_AFTER && !f.alerted) {
+            f.alerted = true;
+            const ch = await client.channels.fetch(t._id).catch(() => null);
+            await ch?.send?.({ content: `⚠️ Bot đang **không hỏi được trạng thái thanh toán payOS** (${f.n} lần liên tiếp). Bot vẫn tiếp tục thử lại, nhưng nếu khách đã chuyển khoản thì <@${C.CONFIRM_USER_ID}> kiểm tra rồi bấm **Confirm** để giao tay.` }).catch(() => null);
+        }
         return;
     }
     const status = String(info?.status || '').toUpperCase();
     if (status === 'PENDING' || status === 'PROCESSING' || !status) return;
+    payosFailures.delete(t._id);
 
     const channel = await client.channels.fetch(t._id).catch(() => null);
     if (!channel || !channel.send) return;   // kênh đã xóa: reconcileOnStartup xử lý

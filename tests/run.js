@@ -10,6 +10,7 @@ Object.assign(process.env, {
     DISCORD_TOKEN: 'x', CLIENT_ID: '1', OWNER_ID: OWNER, STAFF_ROLE_ID: STAFF_ROLE,
     MONGODB_URI: 'mongodb://fake', DATA_ENCRYPTION_KEY: 'khoa-test-khoa-test-khoa-test-123',
     SOLD_CATEGORY_ID: SOLD_CAT, STOCK_ID: STOCK_CAT, AUTOREACTER_VOUCH: LEGIT_CH, KENH_VOUCH: LEGIT_CH,
+    CONFIRM_USER_ID: '999999999999999999',   // khác Owner để test "Owner cũng bị từ chối Confirm"
     MAX_OPEN_TICKETS: '50', LEGIT_COOLDOWN_SEC: '0',
     MAIN_GUILD_ID: 'G'   // server giả của bộ test là server chính (dữ liệu db.* không kèm server đọc đúng chỗ)
 });
@@ -952,13 +953,16 @@ const msgFor = (channel, authorId, content, member) => {
     console.log('\n[8b] payOS: kênh riêng từng seller, tự kiểm tra thanh toán và tự giao acc');
     const payosMod = require(path.join(root, 'utils/payos'));
     const payosOrig = { c: payosMod.createPaymentLink, g: payosMod.getPaymentInfo, x: payosMod.cancelPaymentLink, t: payosMod.testChannel };
-    let payosStatus = 'PENDING', payosCalls = [], payosCancelled = [], payosCreateFails = false;
+    let payosStatus = 'PENDING', payosCalls = [], payosCancelled = [], payosCreateFails = false, payosPaidAmount = null, payosInfoFails = false;
     payosMod.createPaymentLink = async (creds, p) => {
         payosCalls.push({ creds, p });
         if (payosCreateFails) throw new Error('payOS từ chối: sai khóa');
         return { ...p, paymentLinkId: 'pl_' + p.orderCode, qrCode: '00020101021238' + p.orderCode, accountNumber: '9999888', accountName: 'SHOP TEST' };
     };
-    payosMod.getPaymentInfo = async (creds, orderCode) => ({ status: payosStatus, amount: 190000, amountPaid: payosStatus === 'PAID' ? 190000 : 0, orderCode });
+    payosMod.getPaymentInfo = async (creds, orderCode) => {
+        if (payosInfoFails) throw new Error('payOS timeout');
+        return { status: payosStatus, amount: 190000, amountPaid: payosStatus === 'PAID' ? (payosPaidAmount ?? 190000) : 0, orderCode };
+    };
     payosMod.cancelPaymentLink = async (creds, orderCode) => { payosCancelled.push(orderCode); return {}; };
     payosMod.testChannel = async (creds) => { if (creds.apiKey === 'bad') throw new Error('payOS từ chối: Invalid api key'); return {}; };
     const ticketWith = (ch) => db.getTicket(ch.id);
@@ -1033,6 +1037,54 @@ const msgFor = (channel, authorId, content, member) => {
         const n = ticketCh.sent.length;
         await index.runPayosChecks();
         assert.equal(ticketCh.sent.length, n, 'không báo lặp');
+    });
+    await test('payOS báo PAID nhưng thiếu tiền: KHÔNG tự giao, báo staff, không báo lặp', async () => {
+        payosStatus = 'PENDING'; payosPaidAmount = null;
+        const buyer = users.get('800000000000000002');
+        const { cardCh, cardMsg } = await seedAccount('pay2b');
+        await buy('pay2b', buyer.id, cardCh, cardMsg);
+        const ticketCh = guild.channels.created.at(-1).ch;
+        const dmBefore = buyer.dms.length;
+        payosStatus = 'PAID'; payosPaidAmount = 100000;
+        await index.runPayosChecks();
+        const t = await ticketWith(ticketCh);
+        payosPaidAmount = null;
+        assert.equal(t.payos.state, 'underpaid'); assert.equal(t.confirmed, false);
+        assert.equal(buyer.dms.length, dmBefore, 'thiếu tiền thì không được gửi acc');
+        assert.equal((await db.getAccount('pay2b')).status, 'PROCESSING');
+        assert.ok(JSON.stringify(ticketCh.sent).includes('Confirm'));
+        const n = ticketCh.sent.length;
+        await index.runPayosChecks();
+        assert.equal(ticketCh.sent.length, n, 'không báo lặp');
+    });
+    await test('link payOS bị hủy: ngừng theo dõi, báo staff, không tự giao', async () => {
+        payosStatus = 'PENDING';
+        const buyer = users.get('800000000000000002');
+        const { cardCh, cardMsg } = await seedAccount('pay2c');
+        await buy('pay2c', buyer.id, cardCh, cardMsg);
+        const ticketCh = guild.channels.created.at(-1).ch;
+        payosStatus = 'CANCELLED';
+        await index.runPayosChecks();
+        const t = await ticketWith(ticketCh);
+        assert.equal(t.payos.state, 'cancelled'); assert.equal(t.confirmed, false);
+        assert.ok(JSON.stringify(ticketCh.sent).includes('đã bị hủy'));
+    });
+    await test('hỏi payOS lỗi liên tục: báo 1 lần trong ticket, vẫn không giao; hết lỗi thì chạy lại bình thường', async () => {
+        payosStatus = 'PENDING';
+        const buyer = users.get('800000000000000002');
+        const { cardCh, cardMsg } = await seedAccount('pay2d');
+        await buy('pay2d', buyer.id, cardCh, cardMsg);
+        const ticketCh = guild.channels.created.at(-1).ch;
+        payosInfoFails = true;
+        for (let i = 0; i < 15; i++) await index.runPayosChecks();
+        payosInfoFails = false;
+        const alerts = ticketCh.sent.filter(m => JSON.stringify(m).includes('không hỏi được trạng thái thanh toán'));
+        assert.equal(alerts.length, 1, 'chỉ báo đúng 1 lần');
+        assert.equal((await ticketWith(ticketCh)).confirmed, false);
+        payosStatus = 'PAID';
+        await index.runPayosChecks();
+        assert.equal((await ticketWith(ticketCh)).confirmed, true, 'hết lỗi thì tự giao bình thường');
+        payosStatus = 'PENDING';
     });
     await test('tạo link payOS lỗi: ticket vẫn tạo bằng VietQR, báo xác nhận thủ công', async () => {
         payosStatus = 'PENDING'; payosCreateFails = true;

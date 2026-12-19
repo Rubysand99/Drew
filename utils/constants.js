@@ -13,7 +13,8 @@ module.exports = {
     CARD_GIF_MAX_BYTES: Number(process.env.CARD_GIF_MAX_BYTES) > 0 ? Number(process.env.CARD_GIF_MAX_BYTES) : 8 * 1024 * 1024,
 
     // Người DUY NHẤT được bấm nút Confirm (xác nhận đơn). Đơn payOS tự nhận tiền thì bot tự xác nhận, không cần người này.
-    CONFIRM_USER_ID: fromEnv('CONFIRM_USER_ID', '1473293264613277798'),
+    // Không đặt CONFIRM_USER_ID thì mặc định là OWNER_ID (không còn gán cứng 1 ID cố định cho mọi server).
+    CONFIRM_USER_ID: fromEnv('CONFIRM_USER_ID', fromEnv('OWNER_ID', '')),
 
     // Kênh mặc định: bill + khối Note của bill. Chỉ dùng khi biến môi trường / lệnh /config CHƯA đặt,
     // và chỉ nhận nếu kênh đó thật sự nằm trong server đang xử lý (server khác không bao giờ "mượn" kênh này).

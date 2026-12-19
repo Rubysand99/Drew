@@ -18,9 +18,14 @@ function signCreateBody(body, checksumKey) {
     return crypto.createHmac('sha256', checksumKey).update(data).digest('hex');
 }
 
-// Mã đơn payOS: số nguyên duy nhất (tối đa 9007199254740991)
+// Mã đơn payOS: số nguyên duy nhất (tối đa 9007199254740991).
+// = mili giây * 1000 + số ngẫu nhiên, và luôn TĂNG DẦN trong cùng tiến trình nên 2 đơn tạo cùng lúc không bao giờ trùng mã.
+let lastOrderCode = 0;
 function newOrderCode() {
-    return Number(`${Date.now()}${Math.floor(100 + Math.random() * 900)}`);
+    let code = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+    if (code <= lastOrderCode) code = lastOrderCode + 1;
+    lastOrderCode = code;
+    return code;
 }
 
 async function call(creds, method, path, data) {

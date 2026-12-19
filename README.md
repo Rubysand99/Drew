@@ -32,6 +32,7 @@ Cùng một code, mỗi server một bot riêng (token riêng), chọn bằng bi
 - `npm test` có thêm `tests/profile.test.js` và `tests/profile-behavior.test.js` (mô phỏng tin nhắn cho từng chế độ).
 
 ## Cài đặt
+0. Cần **Node.js >= 20.19** (driver MongoDB 7). Kiểm tra: `node -v`.
 1. `npm install`
 2. Sao chép `.env.example` thành `.env` rồi điền giá trị (**không bao giờ commit `.env`**).
 3. Tạo `DATA_ENCRYPTION_KEY`:
@@ -121,7 +122,7 @@ Bot cần quyền **Manage Roles** và role của bot phải nằm **cao hơn** 
 - **Giao acc qua DM:** embed gửi buyer có **ảnh stock (GIF)**, thông tin đăng nhập, **Seller**, **Buyer** và **Đơn giá**. **Bill** trong kênh bill cũng dùng đúng ảnh stock này (cùng 1 lần render cho cả DM và bill).
 - **Thông báo mỗi lần cập nhật / sửa lỗi:** version bot tự tăng 0.1 khi code đổi (ghi ở mô tả bot). Cùng lúc đó bot gửi 1 **embed** vào kênh `1501883287902355516` (đổi bằng `UPDATE_CHANNEL_ID`, tắt bằng `UPDATE_NOTICE=off`; hiện **chỉ bot Zin Yeah** (`BOT_PROFILE=cartone`) gửi, bot Drew chưa dùng nên không gửi, muốn bật lại đặt `UPDATE_NOTICE_DREW=on`) gồm: tên bot, **phiên bản hiện tại**, **phiên bản trước** và nội dung cập nhật. Nội dung lấy từ `CHANGELOG.md`: mỗi lần update / fix hãy thêm 1 mục `## ngày · tiêu đề` **ở trên cùng** kèm các dòng `- nội dung`; không có mục mới thì bot ghi "cập nhật và sửa lỗi nhỏ". Restart lại cùng bản thì không gửi lại; bot không thấy kênh thì tự thử lại ở lần khởi động sau.
 - **Tự đóng ticket:** sau khi **xác nhận đơn** 1 giờ mà không ai gõ `.close` thì bot tự lưu transcript và đóng ticket (đổi bằng `AUTO_CLOSE_MIN`). Đơn chưa giao được thông tin acc cho khách (DM lỗi, đang chờ gửi lại) thì không tự đóng, bot hẹn lại thêm 1 giờ. Gõ `.close` thì đóng ngay như cũ.
-- **Xác nhận đơn:** chỉ tài khoản có ID `1473293264613277798` (`CONFIRM_USER_ID` trong `utils/constants.js`, đổi được bằng biến môi trường cùng tên) bấm được nút **Confirm**; Owner / Staff / Seller khác đều bị từ chối. Đơn payOS đã nhận đủ tiền thì bot vẫn tự xác nhận như cũ.
+- **Xác nhận đơn:** chỉ tài khoản có ID `CONFIRM_USER_ID` (không đặt thì mặc định là `OWNER_ID`) bấm được nút **Confirm**; Owner / Staff / Seller khác đều bị từ chối. Đơn payOS đã nhận đủ tiền thì bot vẫn tự xác nhận như cũ.
 - **Card stock:** nền / viền ảnh card chuyển sang tông tím (`assets/bg1.png`), đồng tiền giữ màu vàng.
 
 ## Danh sách lệnh
@@ -170,7 +171,7 @@ Xong thì xóa thư mục bot cũ vì có chứa mật khẩu dạng chữ thư�
 - `git clone`, `npm install`, copy `.env.example` thành `.env` (hoặc `.env.drew.example` thành `.env.drew`, `.env.cartone.example` thành `.env.cartone`) rồi điền biến ở trên.
 - Chạy 1 bot: `pm2 start index.js --name autobuy` (hoặc `npm start`). Chạy 2 bot: `ENV_FILE=.env.drew pm2 start index.js --name bot-drew` và `ENV_FILE=.env.cartone pm2 start index.js --name bot-cartone`, rồi `pm2 save` và `pm2 startup` để tự chạy lại khi VPS khởi động.
 - Cập nhật code: `git pull && npm install && pm2 restart all`. Dữ liệu nằm trong MongoDB nên cập nhật hay đổi VPS không mất.
-- **Tự cập nhật (không cần SSH mỗi lần):** `scripts/auto-update.sh` kiểm tra GitHub, có commit mới trên `main` thì tự `git reset --hard origin/main`, `npm install` (chỉ khi package đổi) rồi restart 2 service systemd (`bot-sleep-drew.service`, `bot-sleep-cartone.service`). Không có code mới thì không làm gì. Cài 1 lần trên VPS:
+- **Tự cập nhật (không cần SSH mỗi lần):** `scripts/auto-update.sh` kiểm tra GitHub, có commit mới trên `main` thì tự `git reset --hard origin/main`, `npm install` (chỉ khi package đổi), **chạy `npm test`** (không đạt thì quay về code cũ, không restart; `SKIP_TESTS=1` để bỏ qua) rồi restart 2 service systemd (`bot-sleep-drew.service`, `bot-sleep-cartone.service`). Không có code mới thì không làm gì. Cài 1 lần trên VPS:
   ```
   chmod +x scripts/auto-update.sh
   crontab -e
